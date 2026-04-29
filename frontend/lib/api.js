@@ -1,0 +1,56 @@
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+
+export function getToken() {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("token");
+}
+
+export function setSession(data) {
+  localStorage.setItem("token", data.access_token);
+  localStorage.setItem("user", JSON.stringify(data.user));
+}
+
+export function clearSession() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+}
+
+export function getUser() {
+  if (typeof window === "undefined") return null;
+  const raw = localStorage.getItem("user");
+  return raw ? JSON.parse(raw) : null;
+}
+
+export async function apiFetch(path, options = {}) {
+  const token = getToken();
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.detail || "Request failed");
+  }
+  return data;
+}
+
+export const authApi = {
+  register: (payload) => apiFetch("/auth/register", { method: "POST", body: JSON.stringify(payload) }),
+  login: (payload) => apiFetch("/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+};
+
+export const profileApi = {
+  get: () => apiFetch("/profile"),
+  create: (payload) => apiFetch("/profile", { method: "POST", body: JSON.stringify(payload) }),
+  update: (payload) => apiFetch("/profile", { method: "PUT", body: JSON.stringify(payload) }),
+};
+
+export const simulationApi = {
+  run: (payload) => apiFetch("/simulate", { method: "POST", body: JSON.stringify(payload) }),
+  list: () => apiFetch("/simulations"),
+  get: (id) => apiFetch(`/simulations/${id}`),
+};

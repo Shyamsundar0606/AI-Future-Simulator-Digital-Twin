@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.env
+future_simulator.db
+
+# Node
+node_modules/
+.next/
+out/
+npm-debug.log*
+.npm-cache/
+.corepack/
+
+# Local
+.DS_Store
+*.sqlite3
+*.db
+.tmp/
+*.log

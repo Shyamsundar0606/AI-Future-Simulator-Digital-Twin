@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: ai-future-simulator-backend
+    env_file:
+      - ./backend/.env.example
+    environment:
+      DATABASE_URL: sqlite:///./future_simulator.db
+      FRONTEND_ORIGIN: http://localhost:3000
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: llama3.1:8b
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: ai-future-simulator-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    command: pnpm dev -- --hostname 0.0.0.0
