@@ -1,6 +1,6 @@
 from app.core.security import hash_password
 from app.db.database import Base, SessionLocal, engine
-from app.db.models import Profile, Scenario, SimulationResult, User
+from app.db.models import AgentActivity, Profile, Scenario, SimulationResult, User, utc_now
 
 
 def seed_demo_data() -> None:
@@ -43,8 +43,7 @@ def seed_demo_data() -> None:
                 )
                 db.add(scenario)
                 db.flush()
-                db.add(
-                    SimulationResult(
+                result = SimulationResult(
                         user_id=user.id,
                         scenario_id=scenario.id,
                         summary=f"Demo simulation for {title}. Run a new simulation for fresh personalized output.",
@@ -59,6 +58,34 @@ def seed_demo_data() -> None:
                         roadmap_2_years="- Own a niche in AI security systems",
                         score=82,
                     )
+                db.add(result)
+                db.flush()
+                for step_order, agent_name, action, output in [
+                    (
+                        1,
+                        "Profile Agent",
+                        "Analyzed user background, skills, interests, and goals",
+                        "Detected Python, cybersecurity, and applied AI strengths",
+                    ),
+                    (2, "Scenario Agent", "Generated future career paths", f"Created demo path for {title}"),
+                    (3, "Simulation Agent", f"Simulated the {title} path", "Estimated fit score and tradeoffs"),
+                    (4, "Roadmap Agent", "Created execution roadmaps", "Generated 7-day through 2-year steps"),
+                    (5, "Critic Agent", "Reviewed output for practicality", "Finalized the recommendation"),
+                ]:
+                    now = utc_now()
+                    db.add(
+                        AgentActivity(
+                            user_id=user.id,
+                            simulation_result_id=result.id,
+                            agent_name=agent_name,
+                            step_order=step_order,
+                            status="completed",
+                            action=action,
+                            input_summary=f"Demo simulation context for {title}",
+                            output_summary=output,
+                            started_at=now,
+                            completed_at=now,
+                        )
                 )
         db.commit()
     finally:

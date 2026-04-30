@@ -50,3 +50,30 @@ class SimulationResultRead(BaseModel):
 class SimulationRunResponse(BaseModel):
     overall_recommendation: str
     results: list[SimulationResultRead]
+
+
+class AgentActivityRead(BaseModel):
+    id: int
+    user_id: int
+    simulation_result_id: int
+    agent_name: str
+    step_order: int
+    status: str
+    action: str
+    input_summary: str
+    output_summary: str
+    started_at: datetime
+    completed_at: datetime
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class DashboardSummary(BaseModel):
+    total_simulations: int
+    best_scoring_path: SimulationResultRead | None
+    average_score: float
+    latest_simulation: SimulationResultRead | None
+    recent_simulations: list[SimulationResultRead]
+    recent_agent_activities: list[AgentActivityRead]

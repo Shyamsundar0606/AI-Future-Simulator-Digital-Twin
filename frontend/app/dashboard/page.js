@@ -3,25 +3,27 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Rocket, UserRound, WandSparkles } from "lucide-react";
+import AgentActivityTimeline from "@/components/AgentActivityTimeline";
+import DashboardStats from "@/components/DashboardStats";
 import Navbar from "@/components/Navbar";
 import LoadingState from "@/components/LoadingState";
-import ScoreCard from "@/components/ScoreCard";
+import SimulationHistory from "@/components/SimulationHistory";
 import { getUser, profileApi, simulationApi } from "@/lib/api";
 
 export default function DashboardPage() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [simulations, setSimulations] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setUser(getUser());
     Promise.all([
       profileApi.get().catch(() => null),
-      simulationApi.list().catch(() => []),
-    ]).then(([profileData, simulationData]) => {
+      simulationApi.dashboardSummary().catch(() => null),
+    ]).then(([profileData, summaryData]) => {
       setProfile(profileData);
-      setSimulations(simulationData);
+      setSummary(summaryData);
       setLoading(false);
     });
   }, []);
@@ -51,6 +53,9 @@ export default function DashboardPage() {
           <LoadingState label="Loading your local profile..." />
         ) : (
           <div className="grid gap-5 lg:grid-cols-3">
+            <div className="lg:col-span-3">
+              <DashboardStats summary={summary} />
+            </div>
             <section className="panel p-5 lg:col-span-2">
               <div className="mb-4 flex items-center gap-2">
                 <UserRound className="h-5 w-5 text-pine" />
@@ -81,19 +86,12 @@ export default function DashboardPage() {
                 ))}
               </div>
             </section>
-            <section className="panel p-5 lg:col-span-3">
-              <h2 className="mb-4 text-lg font-semibold">Recent simulations</h2>
-              <div className="grid gap-4 md:grid-cols-3">
-                {simulations.slice(0, 3).map((item) => (
-                  <Link key={item.id} href={`/results/${item.id}`} className="rounded-lg border border-stone-200 p-4 transition hover:border-pine">
-                    <h3 className="font-semibold text-ink">{item.scenario.title}</h3>
-                    <p className="my-3 line-clamp-2 text-sm text-stone-600">{item.summary}</p>
-                    <ScoreCard score={item.score} />
-                  </Link>
-                ))}
-                {!simulations.length && <p className="text-sm text-stone-600">No simulations yet.</p>}
-              </div>
-            </section>
+            <div className="lg:col-span-3">
+              <SimulationHistory simulations={summary?.recent_simulations || []} />
+            </div>
+            <div className="lg:col-span-3">
+              <AgentActivityTimeline compact activities={summary?.recent_agent_activities || []} />
+            </div>
           </div>
         )}
       </main>

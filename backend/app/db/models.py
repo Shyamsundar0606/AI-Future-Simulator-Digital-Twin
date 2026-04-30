@@ -24,6 +24,9 @@ class User(Base):
     simulation_results: Mapped[list["SimulationResult"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    agent_activities: Mapped[list["AgentActivity"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class Profile(Base):
@@ -81,3 +84,26 @@ class SimulationResult(Base):
 
     scenario: Mapped[Scenario] = relationship(back_populates="results")
     user: Mapped[User] = relationship(back_populates="simulation_results")
+    activities: Mapped[list["AgentActivity"]] = relationship(
+        back_populates="simulation_result", cascade="all, delete-orphan"
+    )
+
+
+class AgentActivity(Base):
+    __tablename__ = "agent_activities"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    simulation_result_id: Mapped[int] = mapped_column(ForeignKey("simulation_results.id"), index=True)
+    agent_name: Mapped[str] = mapped_column(String(120))
+    step_order: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(40), default="completed")
+    action: Mapped[str] = mapped_column(Text)
+    input_summary: Mapped[str] = mapped_column(Text)
+    output_summary: Mapped[str] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    user: Mapped[User] = relationship(back_populates="agent_activities")
+    simulation_result: Mapped[SimulationResult] = relationship(back_populates="activities")

@@ -1,11 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.agents.orchestrator import SimulationOrchestrator
 from app.api.deps import get_current_user
 from app.db.database import get_db
-from app.db.models import Profile, Scenario, SimulationResult, User
-from app.schemas.simulation import SimulationRequest, SimulationResultRead, SimulationRunResponse
+from app.db.models import AgentActivity, Profile, Scenario, SimulationResult, User
+from app.schemas.simulation import (
+    AgentActivityRead,
+    DashboardSummary,
+    SimulationRequest,
+    SimulationResultRead,
+    SimulationRunResponse,
+)
 
 
 router = APIRouter(tags=["simulation"])
@@ -45,6 +52,15 @@ async def simulate(
             score=float(result_data["score"]),
         )
         db.add(result)
+        db.flush()
+        for activity_data in result_data.get("activities", []):
+            db.add(
+                AgentActivity(
+                    user_id=current_user.id,
+                    simulation_result_id=result.id,
+                    **activity_data,
+                )
+            )
         saved_results.append(result)
     db.commit()
     for result in saved_results:
@@ -81,3 +97,63 @@ def get_simulation(
     if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Simulation not found")
     return result
+
+
+@router.get("/simulations/{simulation_id}/activities", response_model=list[AgentActivityRead])
+def get_simulation_activities(
+    simulation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[AgentActivity]:
+    result = (
+        db.query(SimulationResult)
+        .filter(SimulationResult.id == simulation_id, SimulationResult.user_id == current_user.id)
+        .first()
+    )
+    if not result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Simulation not found")
+    return (
+        db.query(AgentActivity)
+        .filter(
+            AgentActivity.simulation_result_id == simulation_id,
+            AgentActivity.user_id == current_user.id,
+        )
+        .order_by(AgentActivity.step_order.asc(), AgentActivity.created_at.asc())
+        .all()
+    )
+
+
+@router.get("/dashboard/summary", response_model=DashboardSummary)
+def get_dashboard_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> DashboardSummary:
+    base_query = (
+        db.query(SimulationResult)
+        .options(joinedload(SimulationResult.scenario))
+        .filter(SimulationResult.user_id == current_user.id)
+    )
+    recent_simulations = base_query.order_by(SimulationResult.created_at.desc()).limit(6).all()
+    total = db.query(func.count(SimulationResult.id)).filter(SimulationResult.user_id == current_user.id).scalar() or 0
+    average = db.query(func.avg(SimulationResult.score)).filter(SimulationResult.user_id == current_user.id).scalar() or 0
+    best = base_query.order_by(SimulationResult.score.desc(), SimulationResult.created_at.desc()).first()
+    latest = recent_simulations[0] if recent_simulations else None
+    recent_activities = []
+    if latest:
+        recent_activities = (
+            db.query(AgentActivity)
+            .filter(
+                AgentActivity.user_id == current_user.id,
+                AgentActivity.simulation_result_id == latest.id,
+            )
+            .order_by(AgentActivity.step_order.asc(), AgentActivity.created_at.asc())
+            .all()
+        )
+    return DashboardSummary(
+        total_simulations=total,
+        best_scoring_path=best,
+        average_score=round(float(average), 1),
+        latest_simulation=latest,
+        recent_simulations=recent_simulations,
+        recent_agent_activities=recent_activities,
+    )

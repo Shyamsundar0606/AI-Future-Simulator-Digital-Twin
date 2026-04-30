@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from app.agents.critic_agent import CriticAgent
 from app.agents.profile_agent import ProfileAgent
 from app.agents.roadmap_agent import RoadmapAgent
@@ -16,15 +18,63 @@ class SimulationOrchestrator:
         self.critic_agent = CriticAgent()
 
     async def run(self, profile: Profile, selected_paths: list[str], custom_scenarios: list[dict]) -> dict:
+        activities = []
         profile_context = self.profile_agent.run(profile)
+        activities.append(
+            self._activity(
+                "Profile Agent",
+                1,
+                "Analyzed user background, skills, interests, and goals",
+                profile.education or "Profile education and experience",
+                self._profile_output(profile_context),
+            )
+        )
         scenarios = custom_scenarios or self.scenario_agent.run(profile, selected_paths)
+        activities.append(
+            self._activity(
+                "Scenario Agent",
+                2,
+                "Generated future career paths",
+                ", ".join(selected_paths) if selected_paths else "Default path generation",
+                f"Created {', '.join(scenario['title'] for scenario in scenarios)} paths",
+            )
+        )
         results = []
         for scenario in scenarios:
             fallback = self._fallback_result(profile_context, scenario)
+            scenario_activities = [
+                self._activity(
+                    "Simulation Agent",
+                    3,
+                    f"Simulated the {scenario['title']} path",
+                    profile_context["summary"],
+                    f"Estimated fit score {fallback['score']}/100 with key risks and opportunities",
+                )
+            ]
             llm_result = await ollama_client.generate(self._prompt(profile_context, scenario), fallback=fallback)
             merged = {**fallback, **{k: v for k, v in llm_result.items() if v}}
-            merged.update(self.roadmap_agent.run(scenario, merged))
-            results.append(self.critic_agent.run(merged))
+            roadmap = self.roadmap_agent.run(scenario, merged)
+            merged.update(roadmap)
+            scenario_activities.append(
+                self._activity(
+                    "Roadmap Agent",
+                    4,
+                    "Created short and long-term execution roadmaps",
+                    f"{scenario['title']} simulation output",
+                    "Generated 7-day, 30-day, 6-month, and 2-year roadmaps",
+                )
+            )
+            reviewed = self.critic_agent.run(merged)
+            scenario_activities.append(
+                self._activity(
+                    "Critic Agent",
+                    5,
+                    "Reviewed final output for clarity and practicality",
+                    reviewed["summary"],
+                    f"Finalized recommendation with score {reviewed['score']}/100",
+                )
+            )
+            results.append({**reviewed, "activities": activities + scenario_activities})
 
         best = max(results, key=lambda item: item["score"]) if results else None
         return {
@@ -52,3 +102,29 @@ Score must be 0-100 and consider skill_fit, market_opportunity, learning_effort,
 time_feasibility, and personal_interest_fit.
 Keep advice practical and specific.
 """
+
+    def _activity(
+        self,
+        agent_name: str,
+        step_order: int,
+        action: str,
+        input_summary: str,
+        output_summary: str,
+        status: str = "completed",
+    ) -> dict:
+        now = datetime.now(timezone.utc)
+        return {
+            "agent_name": agent_name,
+            "step_order": step_order,
+            "status": status,
+            "action": action,
+            "input_summary": input_summary[:500],
+            "output_summary": output_summary[:500],
+            "started_at": now,
+            "completed_at": now,
+        }
+
+    def _profile_output(self, profile_context: dict) -> str:
+        strengths = ", ".join(profile_context.get("strengths", [])[:3])
+        interests = ", ".join(profile_context.get("interests", [])[:3])
+        return f"Detected strengths in {strengths or 'current skills'} with interests in {interests or 'future growth'}"

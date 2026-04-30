@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import AgentActivityTimeline from "@/components/AgentActivityTimeline";
 import Navbar from "@/components/Navbar";
 import LoadingState from "@/components/LoadingState";
 import SimulationResultCard from "@/components/SimulationResultCard";
@@ -10,10 +11,18 @@ import { simulationApi } from "@/lib/api";
 export default function ResultDetailPage({ params }) {
   const { id } = use(params);
   const [result, setResult] = useState(null);
+  const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    simulationApi.get(id).then(setResult).catch(() => null).finally(() => setLoading(false));
+    Promise.all([
+      simulationApi.get(id).catch(() => null),
+      simulationApi.activities(id).catch(() => []),
+    ]).then(([resultData, activityData]) => {
+      setResult(resultData);
+      setActivities(activityData);
+      setLoading(false);
+    });
   }, [id]);
 
   return (
@@ -27,7 +36,16 @@ export default function ResultDetailPage({ params }) {
           </div>
           <Link className="btn-secondary" href="/results">All Results</Link>
         </div>
-        {loading ? <LoadingState /> : result ? <SimulationResultCard result={result} /> : <p>Result not found.</p>}
+        {loading ? (
+          <LoadingState />
+        ) : result ? (
+          <div className="grid gap-5">
+            <SimulationResultCard result={result} />
+            <AgentActivityTimeline activities={activities} />
+          </div>
+        ) : (
+          <p>Result not found.</p>
+        )}
       </main>
     </>
   );

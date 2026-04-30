@@ -166,6 +166,10 @@ Simulation:
 - `POST /api/simulate`
 - `GET /api/simulations`
 - `GET /api/simulations/{id}`
+- `GET /api/simulations/{id}/activities`
+- `GET /api/dashboard/summary`
+
+The dashboard summary endpoint returns total simulations, best path, average score, latest simulation, recent simulations, and recent agent activity. The activities endpoint returns the per-agent workflow timeline for a saved simulation.
 
 ## Demo Profile
 

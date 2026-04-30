@@ -53,4 +53,11 @@ export const simulationApi = {
   run: (payload) => apiFetch("/simulate", { method: "POST", body: JSON.stringify(payload) }),
   list: () => apiFetch("/simulations"),
   get: (id) => apiFetch(`/simulations/${id}`),
+  activities: (id) => apiFetch(`/simulations/${id}/activities`),
+  dashboardSummary: () => apiFetch("/dashboard/summary"),
 };
+
+export const getSimulations = () => simulationApi.list();
+export const getSimulationById = (id) => simulationApi.get(id);
+export const getSimulationActivities = (id) => simulationApi.activities(id);
+export const getDashboardSummary = () => simulationApi.dashboardSummary();
