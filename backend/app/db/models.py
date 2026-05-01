@@ -27,6 +27,9 @@ class User(Base):
     agent_activities: Mapped[list["AgentActivity"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    resume_uploads: Mapped[list["ResumeUpload"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class Profile(Base):
@@ -107,3 +110,17 @@ class AgentActivity(Base):
 
     user: Mapped[User] = relationship(back_populates="agent_activities")
     simulation_result: Mapped[SimulationResult] = relationship(back_populates="activities")
+
+
+class ResumeUpload(Base):
+    __tablename__ = "resume_uploads"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    raw_text: Mapped[str] = mapped_column(Text)
+    parsed_data_json: Mapped[str] = mapped_column(Text)
+    confidence_score: Mapped[float] = mapped_column(Float, default=0)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    user: Mapped[User] = relationship(back_populates="resume_uploads")

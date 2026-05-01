@@ -31,3 +31,36 @@ class ProfileRead(ProfileBase):
 
     class Config:
         from_attributes = True
+
+
+class ResumeParsedProfile(ProfileBase):
+    name: str = ""
+    email: str = ""
+    projects: str = ""
+    experience: str = ""
+    career_focus: str = ""
+    preferred_domains: str = ""
+
+
+class ResumeUploadResponse(BaseModel):
+    id: int
+    filename: str
+    raw_text: str
+    parsed_profile: ResumeParsedProfile
+    confidence_score: float
+    missing_fields: list[str]
+    uploaded_at: datetime
+
+
+class ResumeSaveRequest(ProfileBase):
+    pass
+
+
+class ResumePreviewResponse(BaseModel):
+    id: int
+    filename: str
+    raw_text: str
+    parsed_profile: ResumeParsedProfile
+    confidence_score: float
+    missing_fields: list[str]
+    uploaded_at: datetime

@@ -160,6 +160,11 @@ Profile:
 - `POST /api/profile`
 - `GET /api/profile`
 - `PUT /api/profile`
+- `POST /api/profile/upload-resume`
+- `POST /api/profile/save-from-resume`
+- `GET /api/profile/resume-preview`
+
+Resume upload is local-only and uses PyMuPDF to extract PDF text in memory. The parser tries Ollama first and falls back to a rule-based parser if the local model is unavailable.
 
 Simulation:
 

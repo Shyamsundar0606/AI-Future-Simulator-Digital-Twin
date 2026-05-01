@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { FileUp } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import LoadingState from "@/components/LoadingState";
 import ProfileForm from "@/components/ProfileForm";
@@ -34,10 +36,16 @@ export default function ProfilePage() {
     <>
       <Navbar />
       <main className="mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-6">
-          <p className="text-sm font-semibold text-pine">Personal model</p>
-          <h1 className="text-3xl font-semibold text-ink">Profile Builder</h1>
-          <p className="mt-2 text-stone-600">Describe the inputs that shape your future simulations.</p>
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-pine">Personal model</p>
+            <h1 className="text-3xl font-semibold text-ink">Profile Builder</h1>
+            <p className="mt-2 text-stone-600">Describe the inputs that shape your future simulations.</p>
+          </div>
+          <Link className="btn-secondary" href="/resume-upload">
+            <FileUp className="h-4 w-4" />
+            Rebuild profile from resume
+          </Link>
         </div>
         {loading ? <LoadingState /> : <ProfileForm initial={profile || {}} saving={saving} onSubmit={save} />}
         {message && <p className="mt-4 rounded-lg bg-white px-4 py-3 text-sm text-stone-700">{message}</p>}

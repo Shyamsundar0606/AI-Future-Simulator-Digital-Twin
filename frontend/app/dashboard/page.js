@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Rocket, UserRound, WandSparkles } from "lucide-react";
+import { FileUp, Rocket, UserRound, WandSparkles } from "lucide-react";
 import AgentActivityTimeline from "@/components/AgentActivityTimeline";
 import DashboardStats from "@/components/DashboardStats";
 import Navbar from "@/components/Navbar";
@@ -47,6 +47,10 @@ export default function DashboardPage() {
           <Link className="btn-primary" href="/simulate">
             <Rocket className="h-4 w-4" />
             Run New Simulation
+          </Link>
+          <Link className="btn-secondary" href="/resume-upload">
+            <FileUp className="h-4 w-4" />
+            Build Profile from Resume
           </Link>
         </div>
         {loading ? (

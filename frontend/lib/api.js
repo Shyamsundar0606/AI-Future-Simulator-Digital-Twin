@@ -38,6 +38,22 @@ export async function apiFetch(path, options = {}) {
   return data;
 }
 
+async function apiFormFetch(path, formData) {
+  const token = getToken();
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.detail || "Request failed");
+  }
+  return data;
+}
+
 export const authApi = {
   register: (payload) => apiFetch("/auth/register", { method: "POST", body: JSON.stringify(payload) }),
   login: (payload) => apiFetch("/auth/login", { method: "POST", body: JSON.stringify(payload) }),
@@ -47,6 +63,13 @@ export const profileApi = {
   get: () => apiFetch("/profile"),
   create: (payload) => apiFetch("/profile", { method: "POST", body: JSON.stringify(payload) }),
   update: (payload) => apiFetch("/profile", { method: "PUT", body: JSON.stringify(payload) }),
+  uploadResume: (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiFormFetch("/profile/upload-resume", formData);
+  },
+  saveFromResume: (payload) => apiFetch("/profile/save-from-resume", { method: "POST", body: JSON.stringify(payload) }),
+  resumePreview: () => apiFetch("/profile/resume-preview"),
 };
 
 export const simulationApi = {
@@ -61,3 +84,6 @@ export const getSimulations = () => simulationApi.list();
 export const getSimulationById = (id) => simulationApi.get(id);
 export const getSimulationActivities = (id) => simulationApi.activities(id);
 export const getDashboardSummary = () => simulationApi.dashboardSummary();
+export const uploadResume = (file) => profileApi.uploadResume(file);
+export const saveProfileFromResume = (data) => profileApi.saveFromResume(data);
+export const getResumePreview = () => profileApi.resumePreview();
