@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.agents.orchestrator import SimulationOrchestrator
 from app.api.deps import get_current_user
 from app.db.database import get_db
-from app.db.models import AgentActivity, Profile, Scenario, SimulationResult, User
+from app.db.models import AgentActivity, Profile, Scenario, SimulationRAGSource, SimulationResult, User
 from app.schemas.simulation import (
     AgentActivityRead,
     DashboardSummary,
@@ -30,7 +30,7 @@ async def simulate(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Create a profile before simulating")
 
     custom_scenarios = [item.model_dump() for item in payload.custom_scenarios]
-    output = await orchestrator.run(profile, payload.selected_paths, custom_scenarios)
+    output = await orchestrator.run(profile, payload.selected_paths, custom_scenarios, db=db, user_id=current_user.id)
     saved_results = []
     for scenario_data, result_data in zip(output["scenarios"], output["results"]):
         scenario = Scenario(user_id=current_user.id, **scenario_data)
@@ -61,6 +61,17 @@ async def simulate(
                     **activity_data,
                 )
             )
+        for source in result_data.get("rag_sources", []):
+            db.add(
+                SimulationRAGSource(
+                    simulation_result_id=result.id,
+                    document_id=source.get("document_id"),
+                    filename=source.get("filename", "Local knowledge"),
+                    category=source.get("category", "General Career"),
+                    relevance=float(source.get("relevance", 0)),
+                    chunk_text=source.get("chunk_text", ""),
+                )
+            )
         saved_results.append(result)
     db.commit()
     for result in saved_results:
@@ -75,7 +86,7 @@ def list_simulations(
 ) -> list[SimulationResult]:
     return (
         db.query(SimulationResult)
-        .options(joinedload(SimulationResult.scenario))
+        .options(joinedload(SimulationResult.scenario), joinedload(SimulationResult.rag_sources))
         .filter(SimulationResult.user_id == current_user.id)
         .order_by(SimulationResult.created_at.desc())
         .all()
@@ -90,7 +101,7 @@ def get_simulation(
 ) -> SimulationResult:
     result = (
         db.query(SimulationResult)
-        .options(joinedload(SimulationResult.scenario))
+        .options(joinedload(SimulationResult.scenario), joinedload(SimulationResult.rag_sources))
         .filter(SimulationResult.id == simulation_id, SimulationResult.user_id == current_user.id)
         .first()
     )
@@ -130,7 +141,7 @@ def get_dashboard_summary(
 ) -> DashboardSummary:
     base_query = (
         db.query(SimulationResult)
-        .options(joinedload(SimulationResult.scenario))
+        .options(joinedload(SimulationResult.scenario), joinedload(SimulationResult.rag_sources))
         .filter(SimulationResult.user_id == current_user.id)
     )
     recent_simulations = base_query.order_by(SimulationResult.created_at.desc()).limit(6).all()

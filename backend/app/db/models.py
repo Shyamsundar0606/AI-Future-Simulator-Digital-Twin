@@ -30,6 +30,12 @@ class User(Base):
     resume_uploads: Mapped[list["ResumeUpload"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    knowledge_documents: Mapped[list["KnowledgeDocument"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    knowledge_chunks: Mapped[list["KnowledgeChunk"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class Profile(Base):
@@ -90,6 +96,9 @@ class SimulationResult(Base):
     activities: Mapped[list["AgentActivity"]] = relationship(
         back_populates="simulation_result", cascade="all, delete-orphan"
     )
+    rag_sources: Mapped[list["SimulationRAGSource"]] = relationship(
+        back_populates="simulation_result", cascade="all, delete-orphan"
+    )
 
 
 class AgentActivity(Base):
@@ -124,3 +133,50 @@ class ResumeUpload(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     user: Mapped[User] = relationship(back_populates="resume_uploads")
+
+
+class KnowledgeDocument(Base):
+    __tablename__ = "knowledge_documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    file_type: Mapped[str] = mapped_column(String(20))
+    category: Mapped[str] = mapped_column(String(120), default="General Career")
+    raw_text: Mapped[str] = mapped_column(Text)
+    total_chunks: Mapped[int] = mapped_column(Integer, default=0)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    user: Mapped[User] = relationship(back_populates="knowledge_documents")
+    chunks: Mapped[list["KnowledgeChunk"]] = relationship(back_populates="document", cascade="all, delete-orphan")
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("knowledge_documents.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    chunk_text: Mapped[str] = mapped_column(Text)
+    embedding_id: Mapped[str] = mapped_column(String(255), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    document: Mapped[KnowledgeDocument] = relationship(back_populates="chunks")
+    user: Mapped[User] = relationship(back_populates="knowledge_chunks")
+
+
+class SimulationRAGSource(Base):
+    __tablename__ = "simulation_rag_sources"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    simulation_result_id: Mapped[int] = mapped_column(ForeignKey("simulation_results.id"), index=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("knowledge_documents.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    category: Mapped[str] = mapped_column(String(120))
+    relevance: Mapped[float] = mapped_column(Float, default=0)
+    chunk_text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    simulation_result: Mapped[SimulationResult] = relationship(back_populates="rag_sources")
+    document: Mapped[KnowledgeDocument] = relationship()

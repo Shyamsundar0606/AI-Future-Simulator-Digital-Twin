@@ -7,4 +7,6 @@ class CriticAgent:
             result["summary"] += " Treat this as a longer-term option while building missing fundamentals."
         else:
             result["summary"] += " It is practical if executed with a narrow portfolio focus."
+        if result.get("rag_sources"):
+            result["summary"] += f" This recommendation uses {len(result['rag_sources'])} uploaded knowledge source(s)."
         return result

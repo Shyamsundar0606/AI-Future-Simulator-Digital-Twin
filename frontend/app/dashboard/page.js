@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FileUp, Rocket, UserRound, WandSparkles } from "lucide-react";
+import { BookOpen, FileUp, Rocket, UserRound, WandSparkles } from "lucide-react";
 import AgentActivityTimeline from "@/components/AgentActivityTimeline";
 import DashboardStats from "@/components/DashboardStats";
 import Navbar from "@/components/Navbar";
@@ -51,6 +51,10 @@ export default function DashboardPage() {
           <Link className="btn-secondary" href="/resume-upload">
             <FileUp className="h-4 w-4" />
             Build Profile from Resume
+          </Link>
+          <Link className="btn-secondary" href="/knowledge-base">
+            <BookOpen className="h-4 w-4" />
+            Knowledge Base
           </Link>
         </div>
         {loading ? (

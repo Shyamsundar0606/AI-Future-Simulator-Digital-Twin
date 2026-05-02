@@ -1,11 +1,17 @@
 class RoadmapAgent:
     def run(self, scenario: dict, simulation: dict) -> dict:
         title = scenario["title"]
+        sources = simulation.get("rag_sources", [])
+        source_step = (
+            f"- Review uploaded source: {sources[0]['filename']} for role-specific requirements"
+            if sources
+            else "- Audit current skills against the listed gaps"
+        )
         return {
             "roadmap_7_days": "\n".join(
                 [
                     f"- Define one portfolio outcome for {title}",
-                    "- Audit current skills against the listed gaps",
+                    source_step,
                     "- Set a weekly schedule with 3 focused build blocks",
                 ]
             ),
@@ -14,6 +20,11 @@ class RoadmapAgent:
                     "- Ship a small end-to-end project and publish a short case study",
                     "- Practice 10 role-specific interview questions",
                     "- Contact 10 people working in the target role",
+                    *(
+                        [f"- Convert insights from {sources[0]['filename']} into a checklist"]
+                        if sources
+                        else []
+                    ),
                 ]
             ),
             "roadmap_6_months": "\n".join(

@@ -1,5 +1,6 @@
 import ScoreCard from "./ScoreCard";
 import RoadmapTimeline from "./RoadmapTimeline";
+import RAGSourceList from "./RAGSourceList";
 
 function TextBlock({ title, value }) {
   return (
@@ -35,6 +36,7 @@ export default function SimulationResultCard({ result }) {
       <div className="mt-5">
         <RoadmapTimeline result={result} />
       </div>
+      <RAGSourceList sources={result.rag_sources || []} />
     </article>
   );
 }

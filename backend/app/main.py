@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, profile, simulation
+from app.api import auth, knowledge, profile, simulation
 from app.core.config import get_settings
 from app.db.database import Base, engine
 
@@ -22,6 +22,7 @@ app.add_middleware(
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(profile.router, prefix=settings.api_prefix)
 app.include_router(simulation.router, prefix=settings.api_prefix)
+app.include_router(knowledge.router, prefix=settings.api_prefix)
 
 
 @app.get("/")

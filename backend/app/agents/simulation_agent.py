@@ -15,7 +15,7 @@ KEYWORDS = {
 
 
 class SimulationAgent:
-    def run(self, profile_context: dict, scenario: dict) -> dict:
+    def run(self, profile_context: dict, scenario: dict, rag_context: dict | None = None) -> dict:
         title = scenario["title"]
         searchable_profile = " ".join(
             [
@@ -47,12 +47,19 @@ class SimulationAgent:
             1,
         )
 
+        sources = rag_context.get("sources", []) if rag_context else []
+        opportunities = self._opportunities(title)
+        risks = self._risks(title)
+        if sources:
+            opportunities += "\n- Use uploaded career knowledge to target the most relevant requirements"
+            risks += "\n- Validate recommendations against the uploaded source documents before execution"
+
         return {
             "summary": f"{title} is a {self._fit_label(score)} path with clear next steps from the current profile.",
             "strengths": self._sentences(profile_context.get("strengths", [])),
             "weaknesses": self._sentences(profile_context.get("limitations", [])),
-            "opportunities": self._opportunities(title),
-            "risks": self._risks(title),
+            "opportunities": opportunities,
+            "risks": risks,
             "skill_gaps": self._sentences(gaps[:6] or ["Advanced portfolio proof", "Interview-ready storytelling"]),
             "score": score,
             "score_breakdown": {

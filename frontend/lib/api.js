@@ -80,6 +80,19 @@ export const simulationApi = {
   dashboardSummary: () => apiFetch("/dashboard/summary"),
 };
 
+export const knowledgeApi = {
+  categories: () => apiFetch("/knowledge/categories"),
+  documents: () => apiFetch("/knowledge/documents"),
+  upload: (file, category) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("category", category);
+    return apiFormFetch("/knowledge/upload", formData);
+  },
+  deleteDocument: (id) => apiFetch(`/knowledge/documents/${id}`, { method: "DELETE" }),
+  query: (question) => apiFetch("/knowledge/query", { method: "POST", body: JSON.stringify({ question }) }),
+};
+
 export const getSimulations = () => simulationApi.list();
 export const getSimulationById = (id) => simulationApi.get(id);
 export const getSimulationActivities = (id) => simulationApi.activities(id);

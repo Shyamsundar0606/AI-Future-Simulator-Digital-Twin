@@ -9,6 +9,8 @@ A portfolio-ready full-stack local AI app that builds a personal digital twin pr
 - Modular AI-style agent pipeline: Profile Agent, Scenario Agent, Simulation Agent, Roadmap Agent, Critic Agent
 - Local Ollama integration at `http://localhost:11434`
 - Rule-based fallback simulation when Ollama is unavailable
+- Local RAG knowledge base for career documents with PDF/TXT/MD upload
+- Offline keyword retrieval fallback when local embedding packages are unavailable
 - Scenario comparison with scores out of 100
 - Roadmaps for 7 days, 30 days, 6 months, and 2 years
 - Clean Next.js dashboard, profile, simulation, and results screens
@@ -165,6 +167,23 @@ Profile:
 - `GET /api/profile/resume-preview`
 
 Resume upload is local-only and uses PyMuPDF to extract PDF text in memory. The parser tries Ollama first and falls back to a rule-based parser if the local model is unavailable.
+
+Knowledge Base:
+
+- `POST /api/knowledge/upload`
+- `GET /api/knowledge/documents`
+- `DELETE /api/knowledge/documents/{id}`
+- `POST /api/knowledge/query`
+- `GET /api/knowledge/categories`
+
+The knowledge base supports PDF, TXT, and MD files. Documents are extracted locally, chunked, stored in SQLite, and retrieved during simulations. If `sentence-transformers` and `chromadb` are installed, the backend can use local embeddings and a local Chroma store. If they are unavailable, the app falls back to keyword-based retrieval so it still works offline.
+
+Example use cases:
+
+- Upload AI Engineer job descriptions to improve skill gap analysis
+- Upload cybersecurity roadmaps to make AI Security Engineer simulations more specific
+- Upload startup notes to improve founder path risks and milestones
+- Ask questions on `/knowledge-base` and inspect the source chunks used
 
 Simulation:
 

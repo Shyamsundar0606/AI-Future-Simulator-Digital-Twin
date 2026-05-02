@@ -30,6 +30,9 @@ export default function Navbar() {
           <Link className="rounded-lg px-3 py-2 hover:bg-stone-100" href="/resume-upload">
             Resume
           </Link>
+          <Link className="rounded-lg px-3 py-2 hover:bg-stone-100" href="/knowledge-base">
+            Knowledge
+          </Link>
           <Link className="rounded-lg px-3 py-2 hover:bg-stone-100" href="/simulate">
             Simulate
           </Link>
